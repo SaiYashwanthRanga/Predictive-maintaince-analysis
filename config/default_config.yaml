@@ -1,0 +1,36 @@
+dataset:
+  path: data/aviation_maintenance.csv
+  parse_dates: [timestamp]
+
+feature_engineering:
+  id_column: flight_id
+  time_column: timestamp
+  rolling_windows: [5, 10]
+  include_differences: true
+
+labeling:
+  fault:
+    column_name: fault_label
+    positive_value: 1
+    negative_value: 0
+    positive_conditions:
+      - "maintenance_action.str.contains('fault', case=False, na=False)"
+      - "fault_code.notnull()"
+    negative_conditions:
+      - "maintenance_action.str.contains('inspection', case=False, na=False)"
+  operational_status:
+    column_name: operational_status
+    fallback: operational
+    rules:
+      - name: fault
+        condition: "fault_label == 1"
+      - name: warning
+        condition: "(fault_label == 0) & (engine_health_score < 0.7)"
+
+model_training:
+  test_size: 0.25
+  random_state: 7
+  n_estimators: 300
+  max_depth: null
+  target_fault_column: fault_label
+  target_status_column: operational_status
